@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Food Recommender</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .loading {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-utensils text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold">Smart Food Recommender</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showUserProfile()" class="hover:bg-white hover:bg-opacity-20 px-3 py-2 rounded">
+                        <i class="fas fa-user mr-2"></i>Profile
+                    </button>
+                    <button onclick="showAnalytics()" class="hover:bg-white hover:bg-opacity-20 px-3 py-2 rounded">
+                        <i class="fas fa-chart-bar mr-2"></i>Analytics
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- User Setup Section -->
+        <div id="userSetup" class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-user-plus mr-2"></i>Get Started
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                    <input type="text" id="userName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="userEmail" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Budget Range (₹)</label>
+                    <div class="flex space-x-2">
+                        <input type="number" id="budgetMin" placeholder="Min" class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="number" id="budgetMax" placeholder="Max" class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <button onclick="getCurrentLocation()" class="w-full px-3 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i class="fas fa-location-arrow mr-2"></i>Use Current Location
+                    </button>
+                </div>
+            </div>
+            <button onclick="createUser()" class="mt-4 px-6 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500">
+                <i class="fas fa-save mr-2"></i>Create Profile
+            </button>
+        </div>
+
+        <!-- Recommendation Section -->
+        <div id="recommendationSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-magic mr-2"></i>Get Recommendations
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Meal Type</label>
+                        <select id="mealType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="breakfast">Breakfast</option>
+                            <option value="lunch" selected>Lunch</option>
+                            <option value="dinner">Dinner</option>
+                            <option value="snack">Snack</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Cuisine Preference</label>
+                        <select id="cuisinePreference" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Any Cuisine</option>
+                            <option value="indian">Indian</option>
+                            <option value="chinese">Chinese</option>
+                            <option value="italian">Italian</option>
+                            <option value="mexican">Mexican</option>
+                            <option value="thai">Thai</option>
+                            <option value="japanese">Japanese</option>
+                            <option value="american">American</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mood</label>
+                        <select id="mood" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Any Mood</option>
+                            <option value="happy">Happy</option>
+                            <option value="tired">Tired</option>
+                            <option value="stressed">Stressed</option>
+                            <option value="celebrating">Celebrating</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="getRecommendations()" class="mt-4 px-6 py-2 gradient-bg text-white rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <i class="fas fa-search mr-2"></i>Find My Perfect Meal
+                </button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="hidden">
+                <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-star mr-2"></i>Recommended Restaurants
+                    </h3>
+                    <div id="confidenceScore" class="mb-4 p-3 bg-blue-50 rounded-md">
+                        <span class="font-medium">Confidence Score: </span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+                    <div id="restaurantsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Restaurants will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Alternative Suggestions -->
+                <div id="alternativesSection" class="bg-white rounded-lg shadow-md p-6 mb-8">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-lightbulb mr-2"></i>Alternative Suggestions
+                    </h3>
+                    <div id="alternativesList" class="flex flex-wrap gap-2">
+                        <!-- Alternatives will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-lg flex items-center space-x-3">
+                <div class="loading w-6 h-6 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+                <span class="text-gray-700">Finding the perfect meal for you...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let userLocation = null;
+
+        // Get current location
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLocation = {
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude
+                        };
+                        alert('Location captured successfully!');
+                    },
+                    function(error) {
+                        alert('Error getting location: ' + error.message);
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        }
+
+        // Create user profile
+        async function createUser() {
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            const budgetMin = document.getElementById('budgetMin').value;
+            const budgetMax = document.getElementById('budgetMax').value;
+
+            if (!name || !email) {
+                alert('Please fill in name and email');
+                return;
+            }
+
+            if (!userLocation) {
+                alert('Please get your location first');
+                return;
+            }
+
+            try {
+                const response = await axios.post('/users/', {
+                    name: name,
+                    email: email,
+                    latitude: userLocation.latitude,
+                    longitude: userLocation.longitude,
+                    budget_min: parseFloat(budgetMin) || 0,
+                    budget_max: parseFloat(budgetMax) || 1000
+                });
+
+                currentUser = response.data;
+                document.getElementById('userSetup').classList.add('hidden');
+                document.getElementById('recommendationSection').classList.remove('hidden');
+                
+                // Sync restaurants from APIs
+                await syncRestaurants();
+                
+                alert('Profile created successfully!');
+            } catch (error) {
+                alert('Error creating profile: ' + error.response?.data?.detail || error.message);
+            }
+        }
+
+        // Sync restaurants from APIs
+        async function syncRestaurants() {
+            try {
+                await axios.post('/api/sync-restaurants/', null, {
+                    params: {
+                        latitude: userLocation.latitude,
+                        longitude: userLocation.longitude
+                    }
+                });
+            } catch (error) {
+                console.log('Error syncing restaurants:', error);
+            }
+        }
+
+        // Get recommendations
+        async function getRecommendations() {
+            if (!currentUser) {
+                alert('Please create a profile first');
+                return;
+            }
+
+            const mealType = document.getElementById('mealType').value;
+            const cuisinePreference = document.getElementById('cuisinePreference').value;
+            const mood = document.getElementById('mood').value;
+
+            showLoading(true);
+
+            try {
+                const response = await axios.post('/recommendations/', {
+                    user_id: currentUser.id,
+                    meal_type: mealType,
+                    cuisine_preference: cuisinePreference || null,
+                    mood: mood || null
+                });
+
+                displayResults(response.data);
+            } catch (error) {
+                alert('Error getting recommendations: ' + error.response?.data?.detail || error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const restaurantsList = document.getElementById('restaurantsList');
+            const alternativesList = document.getElementById('alternativesList');
+            const confidenceValue = document.getElementById('confidenceValue');
+
+            // Update confidence score
+            confidenceValue.textContent = Math.round(data.confidence_score * 100) + '%';
+
+            // Display restaurants
+            restaurantsList.innerHTML = '';
+            data.restaurants.forEach((restaurant, index) => {
+                const card = createRestaurantCard(restaurant, index);
+                restaurantsList.appendChild(card);
+            });
+
+            // Display alternatives
+            alternativesList.innerHTML = '';
+            data.alternative_suggestions.forEach(suggestion => {
+                const badge = document.createElement('span');
+                badge.className = 'px-3 py-1 bg-gray-200 text-gray-700 rounded-full text-sm';
+                badge.textContent = suggestion;
+                alternativesList.appendChild(badge);
+            });
+
+            resultsSection.classList.remove('hidden');
+        }
+
+        // Create restaurant card
+        function createRestaurantCard(restaurant, index) {
+            const card = document.createElement('div');
+            card.className = 'bg-white border border-gray-200 rounded-lg p-4 card-hover';
+            
+            const priceRange = restaurant.price_range || '$$';
+            const rating = restaurant.rating || 0;
+            const stars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-3">
+                    <h4 class="font-bold text-lg text-gray-800">${restaurant.name}</h4>
+                    <span class="text-green-600 font-bold">${priceRange}</span>
+                </div>
+                <div class="mb-3">
+                    <span class="text-sm text-gray-600">${restaurant.cuisine_type}</span>
+                </div>
+                <div class="flex items-center mb-3">
+                    <span class="text-yellow-500 mr-1">${stars}</span>
+                    <span class="text-sm text-gray-600">(${rating.toFixed(1)})</span>
+                </div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm text-gray-600">
+                        <i class="fas fa-clock mr-1"></i>${restaurant.delivery_time || 30} min
+                    </span>
+                    <span class="text-sm text-gray-600">
+                        <i class="fas fa-map-marker-alt mr-1"></i>${restaurant.source || 'Unknown'}
+                    </span>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="selectRestaurant(${restaurant.id}, ${index})" 
+                            class="flex-1 px-3 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 text-sm">
+                        <i class="fas fa-check mr-1"></i>Select
+                    </button>
+                    <button onclick="rateRestaurant(${restaurant.id})" 
+                            class="px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 text-sm">
+                        <i class="fas fa-star mr-1"></i>Rate
+                    </button>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // Select restaurant
+        function selectRestaurant(restaurantId, index) {
+            alert(`Selected: ${index + 1}st recommendation!`);
+            // Here you could integrate with actual food delivery apps
+        }
+
+        // Rate restaurant
+        function rateRestaurant(restaurantId) {
+            const rating = prompt('Rate this restaurant (1-5):');
+            if (rating && !isNaN(rating) && rating >= 1 && rating <= 5) {
+                submitRating(restaurantId, parseFloat(rating));
+            }
+        }
+
+        // Submit rating
+        async function submitRating(restaurantId, rating) {
+            try {
+                await axios.post('/recommendations/feedback/', null, {
+                    params: {
+                        user_id: currentUser.id,
+                        restaurant_id: restaurantId,
+                        rating: rating,
+                        feedback: 'accepted'
+                    }
+                });
+                alert('Rating submitted successfully!');
+            } catch (error) {
+                alert('Error submitting rating: ' + error.message);
+            }
+        }
+
+        // Show/hide loading
+        function showLoading(show) {
+            const spinner = document.getElementById('loadingSpinner');
+            if (show) {
+                spinner.classList.remove('hidden');
+            } else {
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // Show user profile
+        function showUserProfile() {
+            if (currentUser) {
+                alert(`Profile:\nName: ${currentUser.name}\nEmail: ${currentUser.email}\nBudget: ₹${currentUser.budget_min} - ₹${currentUser.budget_max}`);
+            } else {
+                alert('No user profile found. Please create one first.');
+            }
+        }
+
+        // Show analytics
+        async function showAnalytics() {
+            if (!currentUser) {
+                alert('No user profile found. Please create one first.');
+                return;
+            }
+
+            try {
+                const response = await axios.get(`/analytics/user/${currentUser.id}`);
+                const data = response.data;
+                
+                let message = 'Your Eating Patterns:\n\n';
+                message += `Preferred Cuisines: ${data.eating_patterns.preferred_cuisines.join(', ') || 'None yet'}\n`;
+                message += `Average Rating: ${data.eating_patterns.average_rating.toFixed(1)}/5\n`;
+                message += `Budget Preference: ${data.eating_patterns.budget_preference}\n`;
+                message += `Average Price: ₹${data.eating_patterns.average_price.toFixed(0)}\n\n`;
+                message += 'Recent History:\n';
+                
+                data.recent_history.forEach((item, index) => {
+                    message += `${index + 1}. ${item.restaurant} - ${item.dish} (${item.rating}/5)\n`;
+                });
+                
+                alert(message);
+            } catch (error) {
+                alert('Error loading analytics: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
